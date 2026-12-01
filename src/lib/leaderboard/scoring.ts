@@ -29,6 +29,13 @@ export function resolveGroups(member: Member, config: LeaderboardConfig): GroupG
   return [ocGoals, departmentGoals].filter((g): g is GroupGoals => g !== null);
 }
 
+/**
+ * How much each goal weighs in readiness. Signups are the gate, not the race: approvals, opens,
+ * referrals and revenue count double, so someone with their approvals in hand ranks above someone
+ * sitting on signups alone.
+ */
+export const readinessWeight = (metric: Metric): number => (metric === "signups" ? 1 : 2);
+
 export interface GoalProgress {
   metric: Metric;
   value: number;
@@ -80,12 +87,9 @@ export function evaluate(counts: Counts, goals: GroupGoals, points: LeaderboardC
   if (goals.revenue > 0) ratios.push(counts.revenue / goals.revenue);
   const score = ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : 0;
 
-  // Signups are the gate, not the race: approvals, opens, referrals and revenue count double here,
-  // so someone with their approvals in hand ranks above someone sitting on signups alone.
   const withGoal = progress.filter((p) => p.goal > 0);
-  const weightOf = (metric: Metric) => (metric === "signups" ? 1 : 2);
-  const weighted = withGoal.reduce((sum, p) => sum + Math.min(1, p.ratio) * weightOf(p.metric), 0);
-  const totalWeight = withGoal.reduce((sum, p) => sum + weightOf(p.metric), 0);
+  const weighted = withGoal.reduce((sum, p) => sum + Math.min(1, p.ratio) * readinessWeight(p.metric), 0);
+  const totalWeight = withGoal.reduce((sum, p) => sum + readinessWeight(p.metric), 0);
   const readiness = totalWeight ? weighted / totalWeight : 1;
 
   // A group with no goals at all can't be qualified for; otherwise everyone in it would pass on day one.

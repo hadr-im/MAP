@@ -23,20 +23,28 @@ function driver(partial: Partial<PublicDriver> & Pick<PublicDriver, "progress">)
 }
 
 describe("intervalTo – qualifying (progress)", () => {
-  // OGX: signups /30 and approvals /4 → readiness = average of both, each capped at 100%.
-  const ahead = driver({ readiness: (19 / 30 + 1) / 2, progress: [{ metric: "signups", value: 19, goal: 30 }, { metric: "approvals", value: 6, goal: 4 }] });
+  // signups /30 (weight 1) and approvals /4 (weight 2), each capped at 100% — the same sum as scoring.ts.
+  const readiness = (signups: number, approvals: number) => (Math.min(1, signups / 30) + 2 * Math.min(1, approvals / 4)) / 3;
+  const ahead = driver({ readiness: readiness(19, 6), progress: [{ metric: "signups", value: 19, goal: 30 }, { metric: "approvals", value: 6, goal: 4 }] });
 
   it("finds the cheapest single push", () => {
     // self: 18/30 signups, 4/4 approvals → only signups can move; 1 more only draws level, 2 pass.
-    const self = driver({ readiness: (18 / 30 + 1) / 2, progress: [{ metric: "signups", value: 18, goal: 30 }, { metric: "approvals", value: 4, goal: 4 }] });
+    const self = driver({ readiness: readiness(18, 4), progress: [{ metric: "signups", value: 18, goal: 30 }, { metric: "approvals", value: 4, goal: 4 }] });
     expect(intervalTo(self, ahead, points)).toEqual({ kind: "units", metric: "signups", units: 2 });
   });
 
   it("prefers an approval when one approval is worth more than many signups", () => {
-    // self: 30/30 signups, 3/4 approvals = 87.5%; target at 90%. Signups are maxed, so it must be an approval.
-    const target = driver({ readiness: 0.9, progress: [] });
-    const self = driver({ readiness: (1 + 0.75) / 2, progress: [{ metric: "signups", value: 30, goal: 30 }, { metric: "approvals", value: 3, goal: 4 }] });
+    // self: 30/30 signups, 3/4 approvals; target at 95%. Signups are maxed, so it must be an approval.
+    const target = driver({ readiness: 0.95, progress: [] });
+    const self = driver({ readiness: readiness(30, 3), progress: [{ metric: "signups", value: 30, goal: 30 }, { metric: "approvals", value: 3, goal: 4 }] });
     expect(intervalTo(self, target, points)).toEqual({ kind: "units", metric: "approvals", units: 1 });
+  });
+
+  it("weighs an approval double, as readiness does", () => {
+    // One approval adds 2 / (4 · 3) = 1/6 of readiness. Target at 0.3: 0.3 ÷ 1/6 = 1.8 → 2 approvals.
+    // (Unweighted maths would say 1/8 per approval and ask for 3.)
+    const self = driver({ readiness: 0, progress: [{ metric: "signups", value: 0, goal: 30 }, { metric: "approvals", value: 0, goal: 4 }] });
+    expect(intervalTo(self, driver({ readiness: 0.3, progress: [] }), points)).toEqual({ kind: "units", metric: "approvals", units: 2 });
   });
 
   it("reports a tie as level", () => {

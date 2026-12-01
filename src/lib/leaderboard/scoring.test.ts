@@ -9,41 +9,47 @@ const points = DEFAULT_CONFIG.points;
 /** A group as the goals used to be set, for the rules that are not about today's numbers. */
 const custom = (g: Partial<GroupGoals>): GroupGoals => ({ id: "Test", signups: 0, approvals: 0, opens: 0, referrals: 0, revenue: 0, ...g });
 
-describe("evaluate – each department's own approvals goal", () => {
+describe("evaluate – each department's own approvals goal, plus 25 signups", () => {
   it("OGV: 9 approvals out of 6 = 150%", () => {
-    const r = evaluate(counts({ approvals: 9 }), goals("OGV"), points);
+    const r = evaluate(counts({ signups: 25, approvals: 9 }), goals("OGV"), points);
     expect(r.eligible).toBe(true);
     expect(r.score).toBeCloseTo(1.5);
   });
 
   it("OGTa: 4 approvals out of 4 qualifies exactly", () => {
-    const r = evaluate(counts({ approvals: 4 }), goals("OGTa"), points);
+    const r = evaluate(counts({ signups: 25, approvals: 4 }), goals("OGTa"), points);
     expect(r.eligible).toBe(true);
     expect(r.score).toBeCloseTo(1);
   });
 
   it("IGT: 1 approval out of 2 is half way", () => {
-    const r = evaluate(counts({ approvals: 1 }), goals("IGT"), points);
+    const r = evaluate(counts({ signups: 25, approvals: 1 }), goals("IGT"), points);
     expect(r.eligible).toBe(false);
     expect(r.score).toBeCloseTo(0.5);
   });
 
   it("Back office: 5 referrals out of 4 = 125%", () => {
-    const r = evaluate(counts({ referrals: 5 }), goals("Back office"), points);
+    const r = evaluate(counts({ signups: 25, referrals: 5 }), goals("Back office"), points);
     expect(r.eligible).toBe(true);
     expect(r.score).toBeCloseTo(1.25);
   });
 
   it("OC: 3000 DT out of 2000 = 150%", () => {
-    const r = evaluate(counts({ revenue: 3000 }), goals("OC"), points);
+    const r = evaluate(counts({ signups: 25, revenue: 3000 }), goals("OC"), points);
     expect(r.eligible).toBe(true);
     expect(r.score).toBeCloseTo(1.5);
-    expect(r.progress.map((p) => p.metric)).toEqual(["revenue"]);
+    expect(r.progress.map((p) => p.metric)).toEqual(["signups", "revenue"]);
   });
 
-  it("leaves signups and opens out while their goals are zero", () => {
+  it("asks every group, OC and back office included, for 25 signups", () => {
+    for (const g of DEFAULT_CONFIG.groups) expect([g.id, g.signups]).toEqual([g.id, 25]);
+    // goal met on approvals but 24 signups: not on the grid
+    expect(evaluate(counts({ signups: 24, approvals: 9 }), goals("OGV"), points).eligible).toBe(false);
+  });
+
+  it("leaves opens out while their goal is zero", () => {
     const r = evaluate(counts({ signups: 50, approvals: 6, opens: 9 }), goals("OGV"), points);
-    expect(r.progress.map((p) => p.metric)).toEqual(["approvals"]);
+    expect(r.progress.map((p) => p.metric)).toEqual(["signups", "approvals"]);
   });
 });
 

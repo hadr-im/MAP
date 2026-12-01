@@ -24,11 +24,11 @@ describe("buildLeaderboard", () => {
     const records = [
       ...rec("rami trabelsi", "signups", 30),
       ...rec("rami trabelsi", "approvals", 6), // 150%
-      ...rec("Amna Riahi", "signups", 10), // auto-matched to Emna Riahi (OC)
+      ...rec("Amna Riahi", "signups", 25), // auto-matched to Emna Riahi (OC)
       ...rec("Amna Riahi", "revenue", 1, "2026-10-01", 3000), // 150%
-      ...rec("Doua Mani", "signups", 15),
+      ...rec("Doua Mani", "signups", 25),
       ...rec("Doua Mani", "referrals", 5), // 125%
-      ...rec("Helmy Chelly", "signups", 10), // signups carry no goal now
+      ...rec("Helmy Chelly", "signups", 10), // 10 of the 25 signups
       ...rec("Helmy Chelly", "approvals", 3), // one short of OGTa's 4
     ];
     const r = buildLeaderboard({ config, members, records, aliases: [] });
@@ -40,7 +40,7 @@ describe("buildLeaderboard", () => {
       ["Doua Mani", 3, 125],
     ]);
     expect(r.standings.find((s) => s.name === "Helmy Chelly")).toMatchObject({ eligible: false, rank: null });
-    expect(r.autoMatched).toEqual([expect.objectContaining({ rawName: "Amna Riahi", member: "Emna Riahi", occurrences: 11 })]);
+    expect(r.autoMatched).toEqual([expect.objectContaining({ rawName: "Amna Riahi", member: "Emna Riahi", occurrences: 26 })]);
     expect(r.warnings.join(" ")).toMatch(/EWA/);
   });
 
@@ -75,13 +75,13 @@ describe("buildLeaderboard", () => {
 
   it("qualifies an OC member through their own department when the OC goals are missed", () => {
     // Emna is OC in OGTa: no revenue, so the OC route fails, but OGTa's 4 approvals are met.
-    const records = [...rec("Emna Riahi", "approvals", 4)];
+    const records = [...rec("Emna Riahi", "signups", 25), ...rec("Emna Riahi", "approvals", 4)];
     const emna = buildLeaderboard({ config, members, records, aliases: [] }).standings.find((s) => s.name === "Emna Riahi")!;
     expect(emna).toMatchObject({ eligible: true, group: "OGTa" });
   });
 
   it("qualifies an OC member on the OC goals alone", () => {
-    const records = [...rec("Emna Riahi", "revenue", 1, "2026-10-01", 2000)];
+    const records = [...rec("Emna Riahi", "signups", 25), ...rec("Emna Riahi", "revenue", 1, "2026-10-01", 2000)];
     const emna = buildLeaderboard({ config, members, records, aliases: [] }).standings.find((s) => s.name === "Emna Riahi")!;
     expect(emna).toMatchObject({ eligible: true, group: "OC" });
   });

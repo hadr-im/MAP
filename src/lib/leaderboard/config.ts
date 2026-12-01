@@ -12,16 +12,17 @@ export const DEFAULT_CONFIG: LeaderboardConfig = {
   autoMatchThreshold: 0.9,
   /*
    * One group per department, each with its own approvals goal (agreed 2026-11-24).
-   * Signups and opens are set to 0 for now: only approvals are counted and shown.
+   * Every group, OC and back office included, also needs 25 signups (agreed 2026-12-01).
+   * Opens are set to 0 for now, so they are not counted or shown.
    */
   groups: [
-    { id: "OGV", signups: 0, approvals: 6, opens: 0, referrals: 0, revenue: 0 },
-    { id: "IGV", signups: 0, approvals: 5, opens: 0, referrals: 0, revenue: 0 },
-    { id: "OGTa", signups: 0, approvals: 4, opens: 0, referrals: 0, revenue: 0 },
-    { id: "OGTe", signups: 0, approvals: 3, opens: 0, referrals: 0, revenue: 0 },
-    { id: "IGT", signups: 0, approvals: 2, opens: 0, referrals: 0, revenue: 0 },
-    { id: "Back office", signups: 0, approvals: 0, opens: 0, referrals: 4, revenue: 0 },
-    { id: OC_GROUP, signups: 0, approvals: 0, opens: 0, referrals: 0, revenue: 2000 },
+    { id: "OGV", signups: 25, approvals: 6, opens: 0, referrals: 0, revenue: 0 },
+    { id: "IGV", signups: 25, approvals: 5, opens: 0, referrals: 0, revenue: 0 },
+    { id: "OGTa", signups: 25, approvals: 4, opens: 0, referrals: 0, revenue: 0 },
+    { id: "OGTe", signups: 25, approvals: 3, opens: 0, referrals: 0, revenue: 0 },
+    { id: "IGT", signups: 25, approvals: 2, opens: 0, referrals: 0, revenue: 0 },
+    { id: "Back office", signups: 25, approvals: 0, opens: 0, referrals: 4, revenue: 0 },
+    { id: OC_GROUP, signups: 25, approvals: 0, opens: 0, referrals: 0, revenue: 2000 },
   ],
   departmentGroups: {
     OGTa: "OGTa",
@@ -89,7 +90,7 @@ export function configToRows(config: LeaderboardConfig): { rows: Rows; headerRow
     [],
     GROUP_HEADER,
     ...config.groups.map((g) => [g.id, g.signups, g.approvals, g.opens, g.referrals, g.revenue]),
-    ["", "", "", "", "", "", `Eligible = signups goal AND every other goal above 0. Members with OC = yes in the Departments tab always use the "${OC_GROUP}" group.`],
+    ["", "", "", "", "", "", `Eligible = signups goal AND every other goal above 0. Members with OC = yes in the Departments tab qualify on either the "${OC_GROUP}" goals or their own department's.`],
     DEPARTMENT_HEADER,
     ...Object.entries(config.departmentGroups).map(([dept, group]) => [dept, group]),
   ];

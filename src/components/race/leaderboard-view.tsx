@@ -68,8 +68,8 @@ export function LeaderboardView({ data: initial }: { data: PublicLeaderboard }) 
         let cleanup = () => {};
         if (playLights) {
           /*
-           * The start procedure, about 2.7s: four panels draw in, each pair strikes red in turn, a
-           * held beat, then the reds clear and the last panel comes up green — go. The screen lifts
+           * The start procedure, about 2.7s: five panels draw in and each pair strikes grey in turn;
+           * the instant the last one strikes, every lamp and the whole bar turn gold — go. The screen lifts
            * away as the hero's entrance begins underneath. Any input skips to the "out" label.
            */
           const loader = q("[data-loader]")[0];
@@ -81,7 +81,7 @@ export function LeaderboardView({ data: initial }: { data: PublicLeaderboard }) 
 
           gsap.set(loader, { display: "flex" });
 
-          /** The green pair lands here every time; the reds are already lit and stay lit. */
+          /** The last pair strikes here every time, turning everything gold; the greys before it stay lit. */
           const GREEN_AT = 2;
           const BETWEEN = 0.32;
           const FIRST_LIGHT = GREEN_AT - (LAMP_TONES.length - 1) * BETWEEN;
@@ -127,12 +127,13 @@ export function LeaderboardView({ data: initial }: { data: PublicLeaderboard }) 
 
           lights
             .addLabel("out", GREEN_AT)
-            // go: the whole grid turns green together — every lamp, every halo, every bar segment
-            .to(q("[data-go]"), { autoAlpha: 1, duration: 0.3, stagger: 0.04 }, "out+=0.18")
-            .to(q("[data-go-halo]"), { autoAlpha: 0.72, duration: 0.3, stagger: 0.04 }, "out+=0.18")
-            .to(q("[data-go-tint]"), { autoAlpha: 1, duration: 0.3, stagger: 0.04 }, "out+=0.18")
-            .to([...q("[data-halo]"), ...q("[data-tint]")], { autoAlpha: 0, duration: 0.3 }, "out+=0.18")
-            .to(q("[data-done]"), { autoAlpha: 1, duration: 0.3, stagger: 0.04 }, "out+=0.18")
+            // go: the instant the last pair strikes, the whole grid turns gold together — every lamp,
+            // every halo, every bar segment — so the last light never shows grey
+            .to(q("[data-go]"), { autoAlpha: 1, duration: 0.06, ease: "none" }, "out")
+            .to(q("[data-go-halo]"), { autoAlpha: 0.72, duration: 0.25 }, "out")
+            .to(q("[data-go-tint]"), { autoAlpha: 1, duration: 0.25 }, "out")
+            .to([...q("[data-halo]"), ...q("[data-tint]")], { autoAlpha: 0, duration: 0.25 }, "out")
+            .to(q("[data-done]"), { autoAlpha: 1, duration: 0.06, ease: "none" }, "out")
             .to(skipHint, { autoAlpha: 0, duration: 0.2 }, "out+=0.18")
             // and the screen lifts, flat, with no fade
             .to(loader, { yPercent: -100, duration: 0.75, ease: "power4.inOut" }, "out+=0.62")

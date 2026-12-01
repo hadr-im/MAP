@@ -232,7 +232,8 @@ function Rules({ data }: { data: PublicLeaderboard }) {
           <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-chalk">Reach your department&apos;s goal and you&apos;re on the grid.</p>
           <p className="mt-4 max-w-[58ch] leading-relaxed text-chalk-dim">
             Every department sets its own target, so you are measured against your own team and no one else. Your score is what you have
-            against what you need, which is why someone can read over 100%. Counting starts {formatDay(data.startDate)}.
+            against what you need, which is why someone can read over 100%. Signups are your entry ticket: you need them to reach the
+            grid, but they don&apos;t add to your percentage. Counting starts {formatDay(data.startDate)}.
           </p>
         </div>
 

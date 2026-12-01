@@ -17,7 +17,7 @@ export interface MemberStanding {
   points: number;
   /** 1.25 = 125%. */
   score: number;
-  /** Average progress toward each goal (each capped at 100%). */
+  /** Average progress toward each goal except signups (each capped at 100%); signups only gate eligibility. */
   readiness: number;
   /** Position among eligible members (ties share a rank); null when not eligible. */
   rank: number | null;

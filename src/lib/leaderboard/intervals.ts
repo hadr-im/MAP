@@ -1,5 +1,5 @@
 import type { PublicDriver, PublicLeaderboard } from "./public";
-import { readinessWeight } from "./scoring";
+import { percentageGoals } from "./scoring";
 import type { Metric } from "./types";
 
 export type Interval = { kind: "units"; metric: Metric; units: number } | { kind: "level" };
@@ -19,13 +19,12 @@ export function intervalTo(self: PublicDriver, target: PublicDriver, points: Pub
   if (!self.eligible) {
     const gap = target.readiness - self.readiness;
     if (gap <= EPS) return { kind: "level" };
-    const goals = self.progress.filter((p) => p.goal > 0);
-    // same weighting as readiness itself (scoring.ts), or the "+N to pass" figure drifts from the ranking
-    const totalWeight = goals.reduce((sum, p) => sum + readinessWeight(p.metric), 0);
+    // only the goals that make up the % (scoring.ts): signups never move it, so they are never the push
+    const goals = percentageGoals(self.progress);
     let best: Interval | null = null;
     for (const p of goals) {
       if (p.value >= p.goal) continue;
-      const perUnit = readinessWeight(p.metric) / (totalWeight * p.goal);
+      const perUnit = 1 / (goals.length * p.goal);
       const units = Math.floor(gap / perUnit + EPS) + 1;
       if (p.value + units > p.goal + EPS) continue; // a goal stops counting once it's met
       if (!best || (best.kind === "units" && units < best.units)) best = { kind: "units", metric: p.metric, units };

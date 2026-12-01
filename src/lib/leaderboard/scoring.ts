@@ -30,11 +30,14 @@ export function resolveGroups(member: Member, config: LeaderboardConfig): GroupG
 }
 
 /**
- * How much each goal weighs in readiness. Signups are the gate, not the race: approvals, opens,
- * referrals and revenue count double, so someone with their approvals in hand ranks above someone
- * sitting on signups alone.
+ * The goals that make up the percentage. Signups are the gate, not the race: they decide who can
+ * qualify but never add to anyone's %. Only a group whose sole goal is signups is measured on them.
  */
-export const readinessWeight = (metric: Metric): number => (metric === "signups" ? 1 : 2);
+export function percentageGoals<T extends { metric: Metric; goal: number }>(progress: T[]): T[] {
+  const withGoal = progress.filter((p) => p.goal > 0);
+  const counted = withGoal.filter((p) => p.metric !== "signups");
+  return counted.length ? counted : withGoal;
+}
 
 export interface GoalProgress {
   metric: Metric;
@@ -53,7 +56,10 @@ export interface Evaluation {
   points: number;
   /** Ranking score as a ratio (1.25 = 125%). */
   score: number;
-  /** How close to qualifying: average of each goal's progress, each capped at 100%. 1 = every goal met. */
+  /**
+   * The % shown before qualifying: average progress on every goal except signups, each capped at 100%.
+   * Signups only gate eligibility, so a member can read 100% and still need signups to reach the grid.
+   */
   readiness: number;
 }
 
@@ -87,10 +93,8 @@ export function evaluate(counts: Counts, goals: GroupGoals, points: LeaderboardC
   if (goals.revenue > 0) ratios.push(counts.revenue / goals.revenue);
   const score = ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : 0;
 
-  const withGoal = progress.filter((p) => p.goal > 0);
-  const weighted = withGoal.reduce((sum, p) => sum + Math.min(1, p.ratio) * readinessWeight(p.metric), 0);
-  const totalWeight = withGoal.reduce((sum, p) => sum + readinessWeight(p.metric), 0);
-  const readiness = totalWeight ? weighted / totalWeight : 1;
+  const counted = percentageGoals(progress);
+  const readiness = counted.length ? counted.reduce((sum, p) => sum + Math.min(1, p.ratio), 0) / counted.length : 1;
 
   // A group with no goals at all can't be qualified for; otherwise everyone in it would pass on day one.
   return { eligible: progress.length > 0 && progress.every((p) => p.met), progress, points: earned, score, readiness };

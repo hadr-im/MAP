@@ -72,16 +72,22 @@ describe("evaluate – eligibility", () => {
     expect(r.progress).toEqual([]);
   });
 
-  it("measures readiness with each goal capped at 100% and approvals weighted double", () => {
-    // signups 15/30 = 50% (weight 1), approvals 8/4 capped at 100% (weight 2) → (0.5 + 2) / 3
-    expect(evaluate(counts({ signups: 15, approvals: 8 }), custom({ signups: 30, approvals: 4 }), points).readiness).toBeCloseTo(0.8333);
+  it("leaves signups out of the percentage: they only gate eligibility", () => {
+    // IGT: 1 of 2 approvals = 50%, whether or not the 25 signups are in
+    expect(evaluate(counts({ signups: 0, approvals: 1 }), goals("IGT"), points).readiness).toBeCloseTo(0.5);
+    expect(evaluate(counts({ signups: 25, approvals: 1 }), goals("IGT"), points).readiness).toBeCloseTo(0.5);
+    // approvals met but signups short: reads 100% and is still not on the grid
+    const r = evaluate(counts({ signups: 10, approvals: 2 }), goals("IGT"), points);
+    expect(r).toMatchObject({ readiness: 1, eligible: false });
   });
 
-  it("puts earned approvals ahead of surplus signups", () => {
-    const both = custom({ signups: 30, approvals: 4 });
-    const allSignups = evaluate(counts({ signups: 60, approvals: 0 }), both, points).readiness;
-    const allApprovals = evaluate(counts({ signups: 0, approvals: 4 }), both, points).readiness;
-    expect(allApprovals).toBeGreaterThan(allSignups);
+  it("caps each goal at 100% and averages the rest", () => {
+    // approvals 8/4 capped at 100%, opens 1/4 = 25% → 62.5%; signups ignored
+    expect(evaluate(counts({ signups: 3, approvals: 8, opens: 1 }), custom({ signups: 30, approvals: 4, opens: 4 }), points).readiness).toBeCloseTo(0.625);
+  });
+
+  it("measures a signups-only group on signups", () => {
+    expect(evaluate(counts({ signups: 10 }), custom({ signups: 40 }), points).readiness).toBeCloseTo(0.25);
   });
 
   it("respects custom point values", () => {

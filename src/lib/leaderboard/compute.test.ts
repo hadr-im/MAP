@@ -33,10 +33,10 @@ describe("buildLeaderboard", () => {
     ];
     const r = buildLeaderboard({ config, members, records, aliases: [] });
     const ranked = r.standings.filter((s) => s.eligible).map((s) => [s.name, s.rank, Math.round(s.score * 100)]);
-    // Emna and Rami tie on 150%; revenue then points break the tie, but ranks stay distinct only when they differ.
+    // Rami and Emna tie on 150%; signups break the tie (Rami 30, Emna 25).
     expect(ranked).toEqual([
-      ["Emna Riahi", 1, 150],
-      ["Rami Trabelsi", 2, 150],
+      ["Rami Trabelsi", 1, 150],
+      ["Emna Riahi", 2, 150],
       ["Doua Mani", 3, 125],
     ]);
     expect(r.standings.find((s) => s.name === "Helmy Chelly")).toMatchObject({ eligible: false, rank: null });
@@ -62,6 +62,40 @@ describe("buildLeaderboard", () => {
     const after = buildLeaderboard({ config, members: withChaima, records, aliases: [{ rawName: "Chaima Khabouchi", member: "Chaima" }] });
     expect(after.namesToReview).toEqual([]);
     expect(after.standings.find((s) => s.name === "Chaima")!.counts.approvals).toBe(3);
+  });
+
+  it("orders members who haven't qualified by approvals, then by signups", () => {
+    const team: Member[] = [
+      { name: "Ali Zeros", department: "OGTa", isOC: false }, // 0 approvals, 0 signups
+      { name: "Bea Signups", department: "OGTa", isOC: false }, // 0 approvals, 12 signups
+      { name: "Cyrine Few", department: "OGTa", isOC: false }, // 0 approvals, 3 signups
+      { name: "Dali Approval", department: "OGTa", isOC: false }, // 1 approval, 0 signups
+      { name: "Emir Approval", department: "OGTa", isOC: false }, // 1 approval, 5 signups
+      { name: "Fedi Surplus", department: "OGTa", isOC: false }, // 6/4 approvals but 2 signups: 100% shown, not qualified
+      { name: "Ghada Met", department: "OGTa", isOC: false }, // 4/4 approvals, 20 signups: 100%, not qualified
+    ];
+    const records = [
+      ...rec("Bea Signups", "signups", 12),
+      ...rec("Cyrine Few", "signups", 3),
+      ...rec("Dali Approval", "approvals", 1),
+      ...rec("Emir Approval", "approvals", 1), ...rec("Emir Approval", "signups", 5),
+      ...rec("Fedi Surplus", "approvals", 6), ...rec("Fedi Surplus", "signups", 2),
+      ...rec("Ghada Met", "approvals", 4), ...rec("Ghada Met", "signups", 20),
+    ];
+    const order = buildLeaderboard({ config, members: team, records, aliases: [] }).standings.map((s) => s.name);
+    expect(order).toEqual(["Fedi Surplus", "Ghada Met", "Emir Approval", "Dali Approval", "Bea Signups", "Cyrine Few", "Ali Zeros"]);
+  });
+
+  it("breaks a tie between qualified members on signups", () => {
+    const records = [
+      ...rec("Rami Trabelsi", "signups", 25), ...rec("Rami Trabelsi", "approvals", 4),
+      ...rec("Helmy Chelly", "signups", 40), ...rec("Helmy Chelly", "approvals", 4),
+    ];
+    const r = buildLeaderboard({ config, members, records, aliases: [] });
+    expect(r.standings.filter((s) => s.eligible).map((s) => [s.name, s.rank])).toEqual([
+      ["Helmy Chelly", 1],
+      ["Rami Trabelsi", 2],
+    ]);
   });
 
   it("gives equal results the same rank", () => {

@@ -126,20 +126,36 @@ export function buildLeaderboard({ config, members, records, aliases }: BuildInp
   if (ungrouped.size)
     warnings.push(`These departments have no group in the Config tab, so their members can't be ranked: ${[...ungrouped].sort().join(", ")}.`);
 
+  /*
+   * Qualified members first, then everyone else. Within each, approvals lead: progress on the
+   * department's goal (score, uncapped, so 6/4 beats 4/4), and when that is level, signups decide.
+   * Members with no approvals yet are therefore ordered by signups rather than alphabetically.
+   */
   const eligible = standings
     .filter((s) => s.eligible)
-    .sort((a, b) => b.score - a.score || b.counts.revenue - a.counts.revenue || b.points - a.points || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.counts.signups - a.counts.signups ||
+        b.counts.revenue - a.counts.revenue ||
+        b.points - a.points ||
+        a.name.localeCompare(b.name),
+    );
   eligible.forEach((s, i) => {
     const prev = eligible[i - 1];
-    s.rank = prev && prev.score === s.score && prev.points === s.points && prev.counts.revenue === s.counts.revenue ? prev.rank : i + 1;
+    const level =
+      prev && prev.score === s.score && prev.counts.signups === s.counts.signups && prev.points === s.points && prev.counts.revenue === s.counts.revenue;
+    s.rank = level ? prev.rank : i + 1;
   });
+
+  const chasing = standings
+    .filter((s) => !s.eligible)
+    // readiness is the % shown (each goal capped at 100%); score breaks its ties so more approvals still count
+    .sort((a, b) => b.readiness - a.readiness || b.score - a.score || b.counts.signups - a.counts.signups || a.name.localeCompare(b.name));
 
   return {
     startDate: config.startDate,
-    standings: [
-      ...eligible,
-      ...standings.filter((s) => !s.eligible).sort((a, b) => b.readiness - a.readiness || b.score - a.score || a.name.localeCompare(b.name)),
-    ],
+    standings: [...eligible, ...chasing],
     namesToReview: [...review.values()].sort((a, b) => b.occurrences - a.occurrences),
     autoMatched: [...auto.values()].sort((a, b) => a.score - b.score),
     ignoredRecords,

@@ -29,16 +29,6 @@ export function resolveGroups(member: Member, config: LeaderboardConfig): GroupG
   return [ocGoals, departmentGoals].filter((g): g is GroupGoals => g !== null);
 }
 
-/**
- * The goals that make up the percentage. Signups are the gate, not the race: they decide who can
- * qualify but never add to anyone's %. Only a group whose sole goal is signups is measured on them.
- */
-export function percentageGoals<T extends { metric: Metric; goal: number }>(progress: T[]): T[] {
-  const withGoal = progress.filter((p) => p.goal > 0);
-  const counted = withGoal.filter((p) => p.metric !== "signups");
-  return counted.length ? counted : withGoal;
-}
-
 export interface GoalProgress {
   metric: Metric;
   value: number;
@@ -54,20 +44,19 @@ export interface Evaluation {
   progress: GoalProgress[];
   /** Points from approvals, opens and referrals. */
   points: number;
-  /** Ranking score as a ratio (1.25 = 125%). */
-  score: number;
   /**
-   * The % shown before qualifying: average progress on every goal except signups, each capped at 100%.
-   * Signups only gate eligibility, so a member can read 100% and still need signups to reach the grid.
+   * The % everyone sees and is ranked on, as a ratio (1.25 = 125%), qualified or not. Not capped:
+   * 6 referrals against a goal of 4 reads 150% even while signups are still short.
    */
-  readiness: number;
+  score: number;
 }
 
 /**
  * Eligible = signup goal met AND every other goal above 0 met.
  * Score = earned points ÷ goal points for approvals/opens/referrals (summed when a group has
  * several, e.g. IGV: (approvals + opens) ÷ (7 + 4)), or revenue ÷ revenue goal.
- * If a group ever has both kinds, the two ratios are averaged. Signups never add to the score.
+ * If a group ever has both kinds, the two ratios are averaged. Signups never add to the score:
+ * they are the gate to qualifying, not part of the race.
  */
 export function evaluate(counts: Counts, goals: GroupGoals, points: LeaderboardConfig["points"]): Evaluation {
   const progress: GoalProgress[] = [];
@@ -93,9 +82,6 @@ export function evaluate(counts: Counts, goals: GroupGoals, points: LeaderboardC
   if (goals.revenue > 0) ratios.push(counts.revenue / goals.revenue);
   const score = ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : 0;
 
-  const counted = percentageGoals(progress);
-  const readiness = counted.length ? counted.reduce((sum, p) => sum + Math.min(1, p.ratio), 0) / counted.length : 1;
-
   // A group with no goals at all can't be qualified for; otherwise everyone in it would pass on day one.
-  return { eligible: progress.length > 0 && progress.every((p) => p.met), progress, points: earned, score, readiness };
+  return { eligible: progress.length > 0 && progress.every((p) => p.met), progress, points: earned, score };
 }

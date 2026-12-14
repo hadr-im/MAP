@@ -61,7 +61,9 @@ export function useStandings(initial: PublicLeaderboard) {
   );
 
   useEffect(() => {
-    const signature = (d: PublicLeaderboard) => d.drivers.map((x) => `${x.id}:${x.position}:${x.score}:${x.readiness}`).join("|");
+    // every figure on screen, so a new signup shows up even when it changes no position or %
+    const signature = (d: PublicLeaderboard) =>
+      d.drivers.map((x) => `${x.id}:${x.position}:${x.score}:${x.progress.map((p) => p.value).join(",")}`).join("|");
     const poll = async () => {
       if (document.hidden) return;
       try {
@@ -102,10 +104,14 @@ export function useStandings(initial: PublicLeaderboard) {
     };
     const timer = window.setInterval(poll, REFRESH_MS);
     const onVisible = () => !document.hidden && poll();
+    // a phone reopening the tab, or Back, can restore the page from memory without reloading it
+    const onShow = (e: PageTransitionEvent) => e.persisted && poll();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onShow);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onShow);
     };
   }, []);
 

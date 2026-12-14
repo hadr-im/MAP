@@ -15,8 +15,8 @@ export interface PublicDriver {
   isOC: boolean;
   eligible: boolean;
   rank: number | null;
+  /** The % shown, uncapped (1.5 = 150%), whether or not the member has qualified. */
   score: number;
-  readiness: number;
   points: number;
   progress: { metric: Metric; value: number; goal: number }[];
   /** The other route an OC member can qualify by: their own department's goals. */
@@ -114,7 +114,6 @@ export function toPublicLeaderboard(
       eligible: s.eligible,
       rank: s.rank,
       score: s.score,
-      readiness: s.readiness,
       points: s.points,
       progress: s.progress.map(({ metric, value, goal }) => ({ metric, value, goal })),
       ...(s.alternate

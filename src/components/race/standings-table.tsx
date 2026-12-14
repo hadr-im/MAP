@@ -151,7 +151,7 @@ export function StandingsTable({ data }: { data: PublicLeaderboard }) {
                       </td>
                     ))}
                     <td className="num px-3 py-3 pr-5 text-right font-bold">
-                      {percent(d.eligible ? d.score : d.readiness)}
+                      {percent(d.score)}
                       <span className="text-xs font-normal text-chalk-dim">%</span>
                     </td>
                   </tr>
@@ -171,7 +171,7 @@ export function StandingsTable({ data }: { data: PublicLeaderboard }) {
                   </div>
                   <div className="text-right">
                     <p className="num text-xl font-bold">
-                      {percent(d.eligible ? d.score : d.readiness)}
+                      {percent(d.score)}
                       <span className="text-xs font-normal text-chalk-dim">%</span>
                     </p>
                   </div>

@@ -65,11 +65,12 @@ export function TopTen({ data }: { data: PublicLeaderboard }) {
 function TopRow({ driver: d, place }: { driver: PublicDriver; place: number }) {
   const leader = place === 1;
   const rank = PLACE[place - 1];
-  const pct = percent(d.eligible ? d.score : d.readiness);
+  const pct = percent(d.score);
   const prize = place <= 4 ? PRIZES[place - 1] : null;
   /** Below the podium places, qualifying is what the edge marks. */
   const edge = rank?.edge ?? (d.eligible ? "rgb(243 239 230 / 0.45)" : "var(--color-kerb)");
   const { shared, routes } = splitRoutes(d);
+  const status = d.eligible ? "Qualified" : d.group ? `Needs ${missingList(d)}` : "Still chasing";
 
   return (
     <li data-top-row>
@@ -102,8 +103,9 @@ function TopRow({ driver: d, place }: { driver: PublicDriver; place: number }) {
           </span>
 
           <div className="min-w-0">
-            <p className="flex items-center gap-2.5 text-lg font-bold sm:text-xl">
-              <span className="truncate">{d.name}</span>
+            {/* on a phone the name wraps rather than truncates, and the tag drops under it when there's no room */}
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-lg leading-tight font-bold sm:flex-nowrap sm:text-xl">
+              <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate">{d.name}</span>
               {/* a hairline tag, not a filled badge: it states a fact without competing with the metals */}
               {!d.eligible ? (
                 <span className="shrink-0 rounded-[2px] border border-chalk/15 px-1.5 py-px text-[10px] font-medium tracking-[0.06em] whitespace-nowrap text-chalk-dim uppercase">
@@ -125,6 +127,8 @@ function TopRow({ driver: d, place }: { driver: PublicDriver; place: number }) {
           {/* timing tower: how far along each goal is, read at a glance. An OC member has two routes
               and either one qualifies them, so they sit side by side — no taller than a single route. */}
           <div className="col-span-3 mt-2.5 grid gap-2 sm:col-span-1 sm:mt-0 sm:gap-3">
+            {/* phone: the status sits here, full width, so it doesn't squeeze the name beside the % */}
+            <p className={cn("text-xs sm:hidden", d.eligible ? "text-chalk" : "text-chalk-dim")}>{status}</p>
             <Route progress={shared} tint={rank?.edge} />
             {routes.length > 1 ? (
               <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-3 sm:gap-x-5">
@@ -142,9 +146,7 @@ function TopRow({ driver: d, place }: { driver: PublicDriver; place: number }) {
               {pct}
               <span className="text-base">%</span>
             </p>
-            <p className={cn("mt-1 ml-auto max-w-[22ch] text-xs", d.eligible ? "text-chalk" : "text-chalk-dim")}>
-              {d.eligible ? "Qualified" : d.group ? `Needs ${missingList(d)}` : "Still chasing"}
-            </p>
+            <p className={cn("mt-1 ml-auto hidden max-w-[22ch] text-xs sm:block", d.eligible ? "text-chalk" : "text-chalk-dim")}>{status}</p>
           </div>
         </div>
       </div>

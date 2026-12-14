@@ -15,10 +15,8 @@ export interface MemberStanding {
   /** The other way an OC member may qualify: their own department's goals. Absent for everyone else. */
   alternate?: { group: string; progress: GoalProgress[]; eligible: boolean };
   points: number;
-  /** 1.25 = 125%. */
+  /** The % shown and ranked on, uncapped: 1.25 = 125%. Signups never count toward it. */
   score: number;
-  /** Average progress toward each goal except signups (each capped at 100%); signups only gate eligibility. */
-  readiness: number;
   /** Position among eligible members (ties share a rank); null when not eligible. */
   rank: number | null;
 }
@@ -102,17 +100,15 @@ export function buildLeaderboard({ config, members, records, aliases }: BuildInp
       const routes = resolveGroups(member, config);
       if (!routes.length) {
         ungrouped.add(member.department);
-        return { ...member, group: null, counts, eligible: false, progress: [], points: 0, score: 0, readiness: 0, rank: null };
+        return { ...member, group: null, counts, eligible: false, progress: [], points: 0, score: 0, rank: null };
       }
       /**
        * An OC member has two routes and either one qualifies them, so take the route that puts them
-       * on the grid (the better-scoring one if both do) and otherwise the one they are closest to.
+       * on the grid (the better-scoring one if both do) and otherwise the one with the higher %.
        */
       const evaluated = routes.map((goals) => ({ goals, result: evaluate(counts, goals, config.points) }));
       const qualifying = evaluated.filter((r) => r.result.eligible);
-      const best = (qualifying.length ? qualifying : evaluated).reduce((a, b) =>
-        (qualifying.length ? b.result.score > a.result.score : b.result.readiness > a.result.readiness) ? b : a,
-      );
+      const best = (qualifying.length ? qualifying : evaluated).reduce((a, b) => (b.result.score > a.result.score ? b : a));
       const other = evaluated.find((r) => r !== best);
       return {
         ...member,
@@ -127,7 +123,7 @@ export function buildLeaderboard({ config, members, records, aliases }: BuildInp
     warnings.push(`These departments have no group in the Config tab, so their members can't be ranked: ${[...ungrouped].sort().join(", ")}.`);
 
   /*
-   * Qualified members first, then everyone else. Within each, approvals lead: progress on the
+   * Qualified members first, then everyone else. Within each, approvals lead: the % of the
    * department's goal (score, uncapped, so 6/4 beats 4/4), and when that is level, signups decide.
    * Members with no approvals yet are therefore ordered by signups rather than alphabetically.
    */
@@ -150,8 +146,7 @@ export function buildLeaderboard({ config, members, records, aliases }: BuildInp
 
   const chasing = standings
     .filter((s) => !s.eligible)
-    // readiness is the % shown (each goal capped at 100%); score breaks its ties so more approvals still count
-    .sort((a, b) => b.readiness - a.readiness || b.score - a.score || b.counts.signups - a.counts.signups || a.name.localeCompare(b.name));
+    .sort((a, b) => b.score - a.score || b.counts.signups - a.counts.signups || a.name.localeCompare(b.name));
 
   return {
     startDate: config.startDate,

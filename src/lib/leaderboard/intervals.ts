@@ -1,5 +1,4 @@
 import type { PublicDriver, PublicLeaderboard } from "./public";
-import { percentageGoals } from "./scoring";
 import type { Metric } from "./types";
 
 export type Interval = { kind: "units"; metric: Metric; units: number } | { kind: "level" };
@@ -10,27 +9,11 @@ const EPS = 1e-9;
 /**
  * The smallest single push that moves `self` past `target`, in the unit they're short of:
  * { metric: "approvals", units: 1 } reads "+1 approval to pass …".
- * Qualifying members are compared on progress (readiness); grid members on score.
- * Returns null when no single metric can close the gap.
+ * Everyone is compared on score, the % shown; signups never move it, so they are never the push.
+ * Returns null across the qualified / not-qualified line, or when no single metric can close the gap.
  */
 export function intervalTo(self: PublicDriver, target: PublicDriver, points: PublicLeaderboard["points"]): Interval | null {
   if (self.eligible !== target.eligible) return null;
-
-  if (!self.eligible) {
-    const gap = target.readiness - self.readiness;
-    if (gap <= EPS) return { kind: "level" };
-    // only the goals that make up the % (scoring.ts): signups never move it, so they are never the push
-    const goals = percentageGoals(self.progress);
-    let best: Interval | null = null;
-    for (const p of goals) {
-      if (p.value >= p.goal) continue;
-      const perUnit = 1 / (goals.length * p.goal);
-      const units = Math.floor(gap / perUnit + EPS) + 1;
-      if (p.value + units > p.goal + EPS) continue; // a goal stops counting once it's met
-      if (!best || (best.kind === "units" && units < best.units)) best = { kind: "units", metric: p.metric, units };
-    }
-    return best;
-  }
 
   const gap = target.score - self.score;
   if (gap <= EPS) return { kind: "level" };

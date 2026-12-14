@@ -74,20 +74,15 @@ describe("evaluate – eligibility", () => {
 
   it("leaves signups out of the percentage: they only gate eligibility", () => {
     // IGT: 1 of 2 approvals = 50%, whether or not the 25 signups are in
-    expect(evaluate(counts({ signups: 0, approvals: 1 }), goals("IGT"), points).readiness).toBeCloseTo(0.5);
-    expect(evaluate(counts({ signups: 25, approvals: 1 }), goals("IGT"), points).readiness).toBeCloseTo(0.5);
-    // approvals met but signups short: reads 100% and is still not on the grid
-    const r = evaluate(counts({ signups: 10, approvals: 2 }), goals("IGT"), points);
-    expect(r).toMatchObject({ readiness: 1, eligible: false });
+    expect(evaluate(counts({ signups: 0, approvals: 1 }), goals("IGT"), points).score).toBeCloseTo(0.5);
+    expect(evaluate(counts({ signups: 25, approvals: 1 }), goals("IGT"), points).score).toBeCloseTo(0.5);
   });
 
-  it("caps each goal at 100% and averages the rest", () => {
-    // approvals 8/4 capped at 100%, opens 1/4 = 25% → 62.5%; signups ignored
-    expect(evaluate(counts({ signups: 3, approvals: 8, opens: 1 }), custom({ signups: 30, approvals: 4, opens: 4 }), points).readiness).toBeCloseTo(0.625);
-  });
-
-  it("measures a signups-only group on signups", () => {
-    expect(evaluate(counts({ signups: 10 }), custom({ signups: 40 }), points).readiness).toBeCloseTo(0.25);
+  it("goes past 100% before qualifying: back office referrals and OC revenue are not capped", () => {
+    // 6 of 4 referrals with signups still short: 150%, not on the grid yet
+    expect(evaluate(counts({ signups: 10, referrals: 6 }), goals("Back office"), points)).toMatchObject({ score: 1.5, eligible: false });
+    // 3000 of 2000 DT with signups still short: 150%, not on the grid yet
+    expect(evaluate(counts({ signups: 10, revenue: 3000 }), goals("OC"), points)).toMatchObject({ score: 1.5, eligible: false });
   });
 
   it("respects custom point values", () => {

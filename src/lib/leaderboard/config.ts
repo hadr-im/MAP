@@ -45,6 +45,14 @@ export const DEFAULT_CONFIG: LeaderboardConfig = {
  */
 export const HIDDEN_MEMBERS = ["Med Salah Touati", "Aymen Zouaoui", "Mokthar Barketallah", "Sarra Souissi", "Maryem Lefi"];
 
+/**
+ * TEMPORARY: approvals credited to the wrong member in the sheets, taken off their count until the
+ * rows are reassigned. Fixing the rows in the sheet means removing the entry here, or they come off twice.
+ */
+export const APPROVAL_CORRECTIONS: { member: string; remove: number }[] = [
+  { member: "Rayen Mkhinini", remove: 2 }, // 7 in the sheet, 2 of them not his (2026-12-16)
+];
+
 const nameKey = (name: string) =>
   name
     .normalize("NFD")

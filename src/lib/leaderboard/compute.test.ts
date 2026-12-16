@@ -120,6 +120,17 @@ describe("buildLeaderboard", () => {
     expect(emna).toMatchObject({ eligible: true, group: "OC" });
   });
 
+  // Remove together with the entry in APPROVAL_CORRECTIONS.
+  it("takes the two misattributed approvals off Rayen Mkhinini", () => {
+    const withRayen = [...members, { name: "Rayen Mkhinini", department: "OGV", isOC: false }];
+    const records = [...rec("rayen mkhinini", "approvals", 7), ...rec("Rami Trabelsi", "approvals", 7)];
+    const r = buildLeaderboard({ config, members: withRayen, records, aliases: [] });
+    const approvals = (name: string) => r.standings.find((s) => s.name === name)!.counts.approvals;
+    expect(approvals("Rayen Mkhinini")).toBe(5);
+    expect(approvals("Rami Trabelsi")).toBe(7);
+    expect(r.warnings.join(" ")).not.toMatch(/correction/);
+  });
+
   it("leaves hidden members out of the standings", () => {
     const withHidden = [...members, { name: "Sarra Souissi", department: "OGTa", isOC: false }];
     const r = buildLeaderboard({ config, members: withHidden, records: rec("Sarra Souissi", "signups", 30), aliases: [] });

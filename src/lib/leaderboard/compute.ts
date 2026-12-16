@@ -1,4 +1,4 @@
-import { isHiddenMember } from "./config";
+import { APPROVAL_CORRECTIONS, isHiddenMember } from "./config";
 import { createNameMatcher } from "./names";
 import { emptyCounts, evaluate, resolveGroups, type Counts, type GoalProgress } from "./scoring";
 import type { ActivityRecord, Alias, LeaderboardConfig, Member, Source } from "./types";
@@ -89,6 +89,12 @@ export function buildLeaderboard({ config, members, records, aliases }: BuildInp
     }
     const counts = countsByMember.get(match.member)!;
     counts[record.metric] += record.amount;
+  }
+
+  for (const { member, remove } of APPROVAL_CORRECTIONS) {
+    const counts = countsByMember.get(matcher.match(member).member ?? "");
+    if (counts) counts.approvals = Math.max(0, counts.approvals - remove);
+    else warnings.push(`Approval correction for "${member}" was not applied: no such member in the Departments tab.`);
   }
 
   const ungrouped = new Set<string>();
